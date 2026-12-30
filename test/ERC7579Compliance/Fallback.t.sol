@@ -164,7 +164,11 @@ contract FallbackTest is BaseTest {
 
     function test_WhenNoFallbackInstalled() external {
         // Calling a function with no fallback handler should revert
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ISafe7579.NoFallbackHandler.selector, MockFallbackInterface.target.selector
+            )
+        );
         MockFallbackInterface(address(account)).target(1337);
     }
 
@@ -198,7 +202,7 @@ contract FallbackTest is BaseTest {
 
         // Should succeed even without explicit fallback handler for ERC721
         assertTrue(success);
-        assertEq(bytes4(returnData), erc721ReceiverSelector);
+        assertEq(returnData, bytes.concat(erc721ReceiverSelector, bytes28(0)));
 
         vm.stopPrank();
     }
@@ -217,7 +221,7 @@ contract FallbackTest is BaseTest {
 
         // Should succeed even without explicit fallback handler for ERC1155
         assertTrue(success);
-        assertEq(bytes4(returnData), erc1155ReceiverSelector);
+        assertEq(returnData, bytes.concat(erc1155ReceiverSelector, bytes28(0)));
 
         vm.stopPrank();
     }
@@ -246,7 +250,7 @@ contract FallbackTest is BaseTest {
 
         // Should succeed even without explicit fallback handler for ERC1155
         assertTrue(success);
-        assertEq(bytes4(returnData), erc1155BatchReceiverSelector);
+        assertEq(returnData, bytes.concat(erc1155BatchReceiverSelector, bytes28(0)));
 
         vm.stopPrank();
     }

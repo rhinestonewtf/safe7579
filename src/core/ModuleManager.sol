@@ -322,16 +322,11 @@ abstract contract ModuleManager is ISafe7579, AccessControl, RegistryAdapter {
         // if no handler is set for the msg.sig, return msg.sig for erc721/1155 selectors,
         // otherwise revert
         if (handler == address(0)) {
-            /// @solidity memory-safe-assembly
-            assembly {
-                let s := shr(224, calldataload(0))
-                // 0x150b7a02: `onERC721Received(address,address,uint256,bytes)`.
-                // 0xf23a6e61: `onERC1155Received(address,address,uint256,uint256,bytes)`.
-                // 0xbc197c81: `onERC1155BatchReceived(address,address,uint256[],uint256[],bytes)`.
-                if or(eq(s, 0x150b7a02), or(eq(s, 0xf23a6e61), eq(s, 0xbc197c81))) {
-                    mstore(0x20, s) // Store `msg.sig`.
-                    return(0x3c, 0x20) // Return `msg.sig`.
-                }
+            // 0x150b7a02: `onERC721Received(address,address,uint256,bytes)`.
+            // 0xf23a6e61: `onERC1155Received(address,address,uint256,uint256,bytes)`.
+            // 0xbc197c81: `onERC1155BatchReceived(address,address,uint256[],uint256[],bytes)`.
+            if (msg.sig == 0x150b7a02 || msg.sig == 0xf23a6e61 || msg.sig == 0xbc197c81) {
+                return abi.encode(msg.sig);
             }
             revert NoFallbackHandler(msg.sig);
         }

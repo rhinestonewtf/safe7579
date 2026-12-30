@@ -111,6 +111,46 @@ contract HookTest is BaseTest, MockFn {
         assertEq(ret, val);
     }
 
+    function test_WhenReceivingERC721() external requireHookCalled(1) {
+        _callDefaultCallback(
+            abi.encodeWithSignature(
+                "onERC721Received(address,address,uint256,bytes)", SELF, SELF, 1, ""
+            )
+        );
+    }
+
+    function test_WhenReceivingERC1155() external requireHookCalled(1) {
+        _callDefaultCallback(
+            abi.encodeWithSignature(
+                "onERC1155Received(address,address,uint256,uint256,bytes)", SELF, SELF, 1, 1, ""
+            )
+        );
+    }
+
+    function test_WhenReceivingERC1155Batch() external requireHookCalled(1) {
+        _callDefaultCallback(
+            abi.encodeWithSignature(
+                "onERC1155BatchReceived(address,address,uint256[],uint256[],bytes)",
+                SELF,
+                SELF,
+                new uint256[](2),
+                new uint256[](2),
+                ""
+            )
+        );
+    }
+
+    function _callDefaultCallback(bytes memory callData) internal {
+        _data = hex"4141414141414141";
+        _caller = address(this);
+        vm.prank(address(entrypoint));
+        account.installModule(4, SELF, _data);
+
+        (bool success, bytes memory returnData) = address(account).call(callData);
+        assertTrue(success);
+        assertEq(returnData, bytes.concat(bytes4(callData), bytes28(0)));
+    }
+
     function test_WhenInstallingModule() external requireHookCalled(1) {
         // It should execute hook
         _data = hex"4141414141414141";

@@ -5,5 +5,11 @@ HookTest
 │   └── It should execute hook
 ├── When installing module
 │   └── It should execute hook
+├── When receiving ERC721 tokens
+│   └── It should execute hook and return the interface selector
+├── When receiving ERC1155 tokens
+│   └── It should execute hook and return the interface selector
+├── When receiving ERC1155 token batch
+│   └── It should execute hook and return the interface selector
 └── When hook reverts
     └── It should revert execution
