@@ -12,6 +12,7 @@ interface MockFn {
 contract HookTest is BaseTest, MockFn {
     uint256 preCheckCalled;
     uint256 postCheckCalled;
+    bool _rejectPostCheck;
     bytes _data;
     address _caller;
 
@@ -54,6 +55,7 @@ contract HookTest is BaseTest, MockFn {
     }
 
     function postCheck(bytes calldata hookData) external virtual override {
+        require(!_rejectPostCheck);
         postCheckCalled++;
         assertEq(hookData, hex"beef");
     }
@@ -138,6 +140,29 @@ contract HookTest is BaseTest, MockFn {
                 ""
             )
         );
+    }
+
+    function testFuzz_DefaultCallbackCompletesOnlyWithBothChecks(
+        uint256 callback,
+        bytes calldata args,
+        bool rejectPostCheck
+    )
+        external
+    {
+        bytes4[3] memory selectors = [bytes4(0x150b7a02), bytes4(0xf23a6e61), bytes4(0xbc197c81)];
+        bytes memory callData = bytes.concat(selectors[callback % 3], args);
+        _data = hex"4141414141414141";
+        _caller = address(this);
+        vm.prank(address(entrypoint));
+        account.installModule(4, SELF, _data);
+
+        _rejectPostCheck = rejectPostCheck;
+        (bool success,) = address(account).call(callData);
+
+        uint256 expected = rejectPostCheck ? 0 : 1;
+        assertEq(success, !rejectPostCheck);
+        assertEq(preCheckCalled, expected);
+        assertEq(postCheckCalled, expected);
     }
 
     function _callDefaultCallback(bytes memory callData) internal {

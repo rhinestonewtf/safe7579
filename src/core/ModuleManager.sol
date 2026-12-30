@@ -43,6 +43,10 @@ import { IERC1271 } from "../interfaces/IERC1271.sol";
 abstract contract ModuleManager is ISafe7579, AccessControl, RegistryAdapter {
     using SentinelList4337Lib for SentinelList4337Lib.SentinelList;
 
+    bytes4 internal constant ON_ERC721_RECEIVED = 0x150b7a02;
+    bytes4 internal constant ON_ERC1155_RECEIVED = 0xf23a6e61;
+    bytes4 internal constant ON_ERC1155_BATCH_RECEIVED = 0xbc197c81;
+
     /// @dev Nonces used for signature replay protection
     mapping(uint256 nonce => mapping(address smartAccount => bool isUsed)) internal $nonces;
 
@@ -322,10 +326,10 @@ abstract contract ModuleManager is ISafe7579, AccessControl, RegistryAdapter {
         // if no handler is set for the msg.sig, return msg.sig for erc721/1155 selectors,
         // otherwise revert
         if (handler == address(0)) {
-            // 0x150b7a02: `onERC721Received(address,address,uint256,bytes)`.
-            // 0xf23a6e61: `onERC1155Received(address,address,uint256,uint256,bytes)`.
-            // 0xbc197c81: `onERC1155BatchReceived(address,address,uint256[],uint256[],bytes)`.
-            if (msg.sig == 0x150b7a02 || msg.sig == 0xf23a6e61 || msg.sig == 0xbc197c81) {
+            if (
+                msg.sig == ON_ERC721_RECEIVED || msg.sig == ON_ERC1155_RECEIVED
+                    || msg.sig == ON_ERC1155_BATCH_RECEIVED
+            ) {
                 return abi.encode(msg.sig);
             }
             revert NoFallbackHandler(msg.sig);
